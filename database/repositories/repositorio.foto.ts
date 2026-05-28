@@ -44,18 +44,22 @@ export default class RepositorioFoto {
   }
 
   getAll() {
-    return db.getAllSync<{
-      id: number;
-      title: string;
-      image_uri: string;
-      latitude: number;
-      longitude: number;
-      created_at: string;
-    }>(`
-      SELECT id, title, image_uri, latitude, longitude, created_at
-      FROM photos
-      ORDER BY created_at DESC
-    `);
+    try {
+      return db.getAllSync<{
+        id: number;
+        title: string;
+        image_uri: string;
+        latitude: number;
+        longitude: number;
+        created_at: string;
+      }>(`
+        SELECT id, title, image_uri, latitude, longitude, created_at
+        FROM photos
+        ORDER BY created_at DESC
+      `);
+    } catch {
+      return [];
+    }
   }
 
   delete(id: number) {

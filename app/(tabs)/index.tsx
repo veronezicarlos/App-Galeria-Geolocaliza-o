@@ -14,14 +14,28 @@ import {
     View,
 } from "react-native";
 
+function formatTime(isoString?: string) {
+  if (!isoString) return "";
+  const d = new Date(isoString);
+  const h = String(d.getHours()).padStart(2, "0");
+  const m = String(d.getMinutes()).padStart(2, "0");
+  return `${h}:${m}`;
+}
+
 export default function Galeria() {
   const [photos, setPhotos] = useState<Required<PhotoType>[]>([]);
-  const [fotoAberta, setFotoAberta] = useState<Required<PhotoType> | null>(null);
+  const [fotoAberta, setFotoAberta] = useState<Required<PhotoType> | null>(
+    null,
+  );
   const repo = new RepositorioFoto();
 
   useFocusEffect(
     useCallback(() => {
-      setPhotos(repo.getAll());
+      try {
+        setPhotos(repo.getAll());
+      } catch {
+        Alert.alert("Erro", "Não foi possível carregar as fotos.");
+      }
     }, []),
   );
 
@@ -41,13 +55,46 @@ export default function Galeria() {
 
   return (
     <View style={{ flex: 1 }}>
-      <Modal visible={!!fotoAberta} transparent onRequestClose={() => setFotoAberta(null)}>
+      <Modal
+        visible={!!fotoAberta}
+        transparent
+        onRequestClose={() => setFotoAberta(null)}
+      >
         <View style={{ flex: 1, backgroundColor: "#000" }}>
-          <Image source={{ uri: fotoAberta?.image_uri }} style={{ flex: 1 }} resizeMode="contain" />
-          <Text style={{ color: "#fff", textAlign: "center", paddingHorizontal: 8, paddingTop: 8, fontSize: 16, fontWeight: "600" }}>{fotoAberta?.title}</Text>
-          <Text style={{ color: "#aaa", textAlign: "center", fontSize: 12, paddingBottom: 4 }}>{fotoAberta?.created_at}</Text>
-          <TouchableOpacity onPress={() => setFotoAberta(null)} style={{ padding: 20 }}>
-            <Text style={{ color: "#fff", textAlign: "center", fontSize: 16 }}>✕ Fechar</Text>
+          <Image
+            source={{ uri: fotoAberta?.image_uri }}
+            style={{ flex: 1 }}
+            resizeMode="contain"
+          />
+          <Text
+            style={{
+              color: "#fff",
+              textAlign: "center",
+              paddingHorizontal: 8,
+              paddingTop: 8,
+              fontSize: 16,
+              fontWeight: "600",
+            }}
+          >
+            {fotoAberta?.title}
+          </Text>
+          <Text
+            style={{
+              color: "#aaa",
+              textAlign: "center",
+              fontSize: 12,
+              paddingBottom: 4,
+            }}
+          >
+            {fotoAberta?.created_at}
+          </Text>
+          <TouchableOpacity
+            onPress={() => setFotoAberta(null)}
+            style={{ padding: 20 }}
+          >
+            <Text style={{ color: "#fff", textAlign: "center", fontSize: 16 }}>
+              ✕ Fechar
+            </Text>
           </TouchableOpacity>
         </View>
       </Modal>
@@ -72,15 +119,25 @@ export default function Galeria() {
             >
               <Image source={{ uri: item.image_uri }} style={styles.image} />
               <View style={styles.tileInfo}>
-                <Text numberOfLines={1} style={styles.tileTitle}>{item.title}</Text>
-                <Text numberOfLines={1} style={styles.tileDate}>{item.created_at}</Text>
+                <Text numberOfLines={1} style={styles.tileTitle}>
+                  {item.title}
+                </Text>
+                <Text numberOfLines={1} style={styles.tileDate}>
+                  {formatTime(item.created_at)}
+                </Text>
+                <Text numberOfLines={1} style={styles.tileCoords}>
+                  {item.latitude.toFixed(5)}, {item.longitude.toFixed(5)}
+                </Text>
               </View>
             </TouchableOpacity>
           )}
         />
       )}
 
-      <TouchableOpacity style={styles.fab} onPress={() => router.push("/(tabs)/add")}>
+      <TouchableOpacity
+        style={styles.fab}
+        onPress={() => router.push("/(tabs)/add")}
+      >
         <Text style={styles.fabText}>+</Text>
       </TouchableOpacity>
     </View>
@@ -100,6 +157,7 @@ const styles = StyleSheet.create({
   tileInfo: { padding: 6 },
   tileTitle: { fontWeight: "600", fontSize: 13 },
   tileDate: { color: "#6b7280", fontSize: 11, marginTop: 2 },
+  tileCoords: { color: "#9ca3af", fontSize: 10, marginTop: 1 },
   fab: {
     position: "absolute",
     bottom: 24,

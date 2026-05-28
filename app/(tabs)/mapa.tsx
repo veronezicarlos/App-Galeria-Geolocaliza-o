@@ -1,17 +1,42 @@
-import RepositorioFoto, { PhotoType } from "@/database/repositories/repositorio.foto";
+import RepositorioFoto, {
+  PhotoType,
+} from "@/database/repositories/repositorio.foto";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { StyleSheet, View, Image } from "react-native";
-import MapView, { Marker } from "react-native-maps";
+import {
+  Alert,
+  Image,
+  Modal,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import MapView, { Callout, Marker } from "react-native-maps";
+
+function formatTime(isoString?: string) {
+  if (!isoString) return "";
+  const d = new Date(isoString);
+  const h = String(d.getHours()).padStart(2, "0");
+  const m = String(d.getMinutes()).padStart(2, "0");
+  return `${h}:${m}`;
+}
 
 export default function Mapa() {
   const [photos, setPhotos] = useState<Required<PhotoType>[]>([]);
+  const [selecionada, setSelecionada] = useState<Required<PhotoType> | null>(
+    null,
+  );
   const repo = new RepositorioFoto();
 
   useFocusEffect(
     useCallback(() => {
-      setPhotos(repo.getAll());
-    }, [])
+      try {
+        setPhotos(repo.getAll());
+      } catch {
+        Alert.alert("Erro", "Não foi possível carregar as fotos.");
+      }
+    }, []),
   );
 
   return (
@@ -30,48 +55,93 @@ export default function Mapa() {
             key={p.id}
             coordinate={{ latitude: p.latitude, longitude: p.longitude }}
             title={p.title}
+            onCalloutPress={() => setSelecionada(p)}
           >
-            <View style={styles.pin}>
-              <View style={styles.pinBalloon}>
-                <Image source={{ uri: p.image_uri }} style={styles.pinImage} resizeMode="cover" />
+            <Callout onPress={() => setSelecionada(p)}>
+              <View style={styles.callout}>
+                <Text style={styles.calloutTitle}>{p.title}</Text>
+                <Image
+                  source={{ uri: p.image_uri }}
+                  style={styles.calloutImage}
+                  resizeMode="cover"
+                />
+                <Text style={styles.calloutTime}>
+                  {formatTime(p.created_at)}
+                </Text>
               </View>
-              <View style={styles.pinTail} />
-            </View>
+            </Callout>
           </Marker>
         ))}
       </MapView>
+
+      <Modal
+        visible={!!selecionada}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setSelecionada(null)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>{selecionada?.title}</Text>
+            <Image
+              source={{ uri: selecionada?.image_uri }}
+              style={styles.modalImage}
+              resizeMode="cover"
+            />
+            <Text style={styles.modalTime}>
+              {formatTime(selecionada?.created_at)}
+            </Text>
+            <TouchableOpacity
+              style={styles.closeBtn}
+              onPress={() => setSelecionada(null)}
+            >
+              <Text style={styles.closeBtnText}>Fechar</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
 
-const PIN_W = 60;
-const PIN_H = 60;
-
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  pin: { alignItems: "center" },
-  pinBalloon: {
-    width: PIN_W,
-    height: PIN_H,
-    borderRadius: 10,
-    borderWidth: 3,
-    borderColor: "#e53935",
-    overflow: "hidden",
-    backgroundColor: "#e53935",
+  callout: { width: 160, alignItems: "center", padding: 6 },
+  calloutTitle: {
+    fontWeight: "700",
+    fontSize: 13,
+    marginBottom: 6,
+    textAlign: "center",
   },
-  pinImage: {
-    width: "100%",
-    height: "100%",
+  calloutImage: { width: 140, height: 100, borderRadius: 6 },
+  calloutTime: { color: "#6b7280", fontSize: 12, marginTop: 4 },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.6)",
+    justifyContent: "center",
+    alignItems: "center",
   },
-  pinTail: {
-    width: 0,
-    height: 0,
-    borderLeftWidth: 8,
-    borderRightWidth: 8,
-    borderTopWidth: 14,
-    borderLeftColor: "transparent",
-    borderRightColor: "transparent",
-    borderTopColor: "#e53935",
-    marginTop: -1,
+  modalCard: {
+    backgroundColor: "#fff",
+    borderRadius: 12,
+    padding: 16,
+    width: 280,
+    alignItems: "center",
   },
+  modalTitle: {
+    fontWeight: "700",
+    fontSize: 16,
+    marginBottom: 10,
+    textAlign: "center",
+  },
+  modalImage: { width: 248, height: 180, borderRadius: 8 },
+  modalTime: { color: "#6b7280", fontSize: 13, marginTop: 8 },
+  closeBtn: {
+    marginTop: 14,
+    backgroundColor: "#2563eb",
+    paddingHorizontal: 24,
+    paddingVertical: 10,
+    borderRadius: 8,
+  },
+  closeBtnText: { color: "#fff", fontWeight: "600" },
 });
